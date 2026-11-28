@@ -115,6 +115,24 @@ networks in an override file and start with
 (`compose.override.yaml` is git-ignored, so a deployment can keep a clone of this repository
 clean).
 
+## Run on Modal (serverless, CPU)
+
+`modal/hebrish_modal.py` deploys the same app to [Modal](https://modal.com) on CPU, scale-to-zero (no
+`min_containers`), with a CPU memory snapshot so a cold start restores the loaded model instead of
+loading it again. Every request needs `Authorization: Bearer <HEBRISH_API_KEY>`, which is what an
+OpenAI client sends as its API key.
+
+```bash
+modal secret create hebrish-server HEBRISH_API_KEY=<a long random string>
+modal deploy modal/hebrish_modal.py
+curl -H "Authorization: Bearer $HEBRISH_API_KEY" -F file=@note.ogg <url printed by deploy>/v1/audio/transcriptions
+```
+
+Deploy-time settings: `HEBRISH_MODAL_APP`, `HEBRISH_MODAL_SECRET` (both default `hebrish-server`),
+`HEBRISH_MODEL`, `HEBRISH_THREADS` (4). The model follows its CDN manifest: each container start
+checks it and reloads if a new version shipped; redeploy for a fresh snapshot. Clean-up (Ollama) is
+not available there.
+
 ## Verified
 
 2026-10-30, on an x86 CPU server (Intel i5-12600K, no GPU), Sabich v2.3: a smoke test, not a
@@ -128,6 +146,10 @@ worked; a non-audio upload returns HTTP 422 with ffmpeg's message.
 2026-10-31, from source (`python -m hebrish_server`, no Docker) on a laptop CPU: `sabich`
 (Sabich v2.3) and `sabich-parakeet-110m` (v1.0, downloaded from its manifest) both transcribed a
 40 s voice note through `/v1/audio/transcriptions`.
+
+2026-11-28, on Modal (`modal/hebrish_modal.py`, 4 CPUs), Sabich v5.9: a cold start restored from the
+memory snapshot transcribed a 10 s clip through `/v1/audio/transcriptions`; requests without the
+bearer token got HTTP 401.
 
 Not verified: any GPU (the `nvidia` and `rocm` images have not been built and run), and
 `jachnun` in this server (the apps' build, served through the same code path; its manifest was
