@@ -14,6 +14,8 @@ THREADS = int(_env("HEBRISH_THREADS", "6"))          # sherpa-onnx CPU threads: 
 MODELS_DIR = Path(_env("HEBRISH_MODELS_DIR", "./models"))
 HOST = _env("HEBRISH_HOST", "127.0.0.1")
 PORT = int(_env("HEBRISH_PORT", "8870"))
+# Set to require `Authorization: Bearer <key>` on every route but GET /api/health (for a public hostname).
+API_KEY = _env("HEBRISH_API_KEY", "")
 
 # Models the sherpa engine can serve: the sherpa-onnx int8 builds the Hebrish apps download (CDN
 # manifest, sha256-checked; the same entries as Hebrish-ASR/Hebrish-App shared/catalogue.json,

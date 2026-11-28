@@ -1,11 +1,13 @@
-"""HTTP API and the web UI. No authentication: bind it to localhost, a LAN or a tailnet only."""
+"""HTTP API and the web UI. No authentication unless HEBRISH_API_KEY is set (then a bearer token on every
+route but GET /api/health); without it, bind to localhost, a LAN or a tailnet only."""
 
+import hmac
 import logging
 import threading
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -18,6 +20,15 @@ STATIC = Path(__file__).parent / "static"
 app = FastAPI(title="Hebrish Server", version="0.1.0",
               description="Hebrish model transcription (Sabich by default), paragraphs and clean-up on your own hardware.")
 state: dict = {"engine": None, "jobs": None, "error": None}
+
+
+@app.middleware("http")
+async def _bearer(request: Request, call_next):
+    if config.API_KEY and not (request.method == "GET" and request.url.path == "/api/health"):
+        got = request.headers.get("authorization", "")
+        if not hmac.compare_digest(got.encode(), f"Bearer {config.API_KEY}".encode()):
+            return JSONResponse({"error": "missing or wrong bearer token"}, status_code=401)
+    return await call_next(request)
 
 
 def _load():

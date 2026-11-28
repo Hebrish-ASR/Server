@@ -3,7 +3,7 @@
 #   docker compose --profile nvidia up -d --build  NeMo, CUDA
 #   docker compose --profile rocm up -d --build    NeMo, ROCm
 #   docker compose --profile nemo-cpu up -d --build  NeMo on the CPU (tests the GPU image's code path without a GPU)
-# BIND is the host address to publish on (no authentication: localhost, LAN or tailnet only). Default 127.0.0.1.
+# BIND is the host address to publish on. Default 127.0.0.1. No authentication unless HEBRISH_API_KEY is set.
 x-common: &common
   restart: unless-stopped
   ports: ["${BIND:-127.0.0.1}:${PORT:-8870}:8870"]
@@ -14,6 +14,7 @@ x-common: &common
     HEBRISH_THREADS: ${THREADS:-6}
     HEBRISH_MODEL: ${MODEL:-sabich}
     HF_TOKEN: ${HF_TOKEN:-}
+    HEBRISH_API_KEY: ${HEBRISH_API_KEY:-}
   extra_hosts: ["host.docker.internal:host-gateway"]
 
 services:

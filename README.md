@@ -103,7 +103,7 @@ HF_TOKEN=... docker compose --profile rocm up -d --build
 curl -s http://127.0.0.1:8870/api/health
 ```
 
-Compose variables: `BIND` (host address, default `127.0.0.1`), `PORT` (8870), `MODEL`
+Compose variables: `HEBRISH_API_KEY` (set it to require `Authorization: Bearer <key>` on every route except `GET /api/health`, for a public hostname; the web page at `/` then can't call the API), `BIND` (host address, default `127.0.0.1`), `PORT` (8870), `MODEL`
 (`sabich`), `THREADS` (6), `CLEANUP_URL` (Ollama, default the host's port 11434),
 `CLEANUP_MODEL` (`s1-mini`), `HF_TOKEN`. Models are stored in `./models`. Without Docker:
 `uv venv && uv pip install -e .` then `python -m hebrish_server` (environment variables in
