@@ -1,0 +1,13 @@
+# Copy to wrangler.toml (or keep it in your private deployment repo), fill in, then:
+#   npx wrangler deploy -c wrangler.toml
+name = "hebrish-api"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+
+# Your hostname; its zone must be on the same Cloudflare account. Wrangler creates the DNS record.
+routes = [{ pattern = "api.example.com", custom_domain = true }]
+
+[vars]
+# The hosted Hebrish Server, e.g. the URL `modal deploy modal/hebrish_modal.py` prints.
+UPSTREAM = "https://<workspace>--hebrish-server-server-web-app.modal.run"

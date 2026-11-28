@@ -133,6 +133,14 @@ Deploy-time settings: `HEBRISH_MODAL_APP`, `HEBRISH_MODAL_SECRET` (both default 
 checks it and reloads if a new version shipped; redeploy for a fresh snapshot. Clean-up (Ollama) is
 not available there.
 
+### Your own hostname (Cloudflare Worker)
+
+Modal's URL is long and custom domains need a paid Modal plan. `cloudflare/worker.js` is a pass-through
+proxy: it forwards each request (method, path, headers, streamed body) to `UPSTREAM`, so the Modal
+app's bearer check still applies. Copy `cloudflare/wrangler.example.toml` to `wrangler.toml`, set the
+hostname and `UPSTREAM`, then `npx wrangler deploy`. Clients use `https://<your host>/v1` as the OpenAI
+base URL and `HEBRISH_API_KEY` as the API key.
+
 ## Verified
 
 2026-10-30, on an x86 CPU server (Intel i5-12600K, no GPU), Sabich v2.3: a smoke test, not a
