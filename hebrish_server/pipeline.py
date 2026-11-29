@@ -7,8 +7,8 @@ up the app's newer runtime fixes. What runs, per file (hebrish.tm.run):
 - voice detection (Silero VAD, the app's bundled model and default Noise filter 60): a file with no
   speech gives no text, and silences over 1.5 s are shortened to 0.8 s (engine.shorten_silences);
 - loudness normalisation, and stretching 0.12-0.6 s pauses to 0.6 s (Parakeet only);
-- cutting at pauses into pieces of about 10-25 s (engine.split_points / live_cut), never at a fixed
-  length, each decoded with a 1 s tail pad;
+- cutting at pauses into pieces of about 60-75 s (engine.split_points / live_cut, FILE_PIECE_S = 60
+  since Hebrish-App 522511f: 10 s pieces put a full stop at every piece end), never at a fixed length, each decoded with a 1 s tail pad;
 - an empty piece that has speech is decoded again in halves (engine._decode_retry);
 - `<unk>` dropped, then the disfluency chop (fillers, repeats, phantom phrases: hebrish.disfluency)
   and the personal dictionary (hebrish.dictionary, file HEBRISH_DICTIONARY) on every piece;

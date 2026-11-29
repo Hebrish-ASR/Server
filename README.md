@@ -78,7 +78,7 @@ The sherpa engine gives the same text as the desktop app's Transcription tab, be
 runs the app's own code rather than a copy: the `hebrish` package (Hebrish-ASR/Hebrish-App
 `desktop/`), pinned to one commit in `pyproject.toml`. Per file that is voice detection (Silero
 VAD, Noise filter 60), loudness normalisation, pause stretching, cuts at pauses into pieces of
-about 10-25 s, a retry for an empty piece with speech, `<unk>` removal, the disfluency chop and
+about 60-75 s (the app's `FILE_PIECE_S`; the Sabich int8 build cannot take much over 200 s in one call), a retry for an empty piece with speech, `<unk>` removal, the disfluency chop and
 the personal dictionary on every piece, and Time-based paragraphs (`hebrish_server/pipeline.py`).
 Settings: `HEBRISH_VAD` (`on`/`off`), `HEBRISH_VAD_SILERO` (`off` = the app's energy rule),
 `HEBRISH_VAD_FILTER` (0-100), `HEBRISH_DICTIONARY` (path to a `dictionary.json` in the app's

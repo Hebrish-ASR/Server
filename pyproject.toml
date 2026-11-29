@@ -10,9 +10,9 @@ dependencies = [
     "numpy>=1.26",
     "sherpa-onnx>=1.12",
     # The desktop app's own runtime code (voice detection, pause cuts, retry, disfluency chop,
-    # dictionary, paragraphs), pinned to one commit of Hebrish-ASR/Hebrish-App (desktop 1.049, 2026-11-29).
+    # dictionary, paragraphs), pinned to one commit of Hebrish-ASR/Hebrish-App (522511f, 2026-11-29: ~60 s file pieces).
     # Bump this line to pick up the app's newer fixes; pipeline.py has no copies of its own.
-    "hebrish @ git+https://github.com/Hebrish-ASR/Hebrish-App@5f3e227f412de12abaeb3b2907abf3aa8f6de7c1#subdirectory=desktop",
+    "hebrish @ git+https://github.com/Hebrish-ASR/Hebrish-App@522511f2c0ccb8be2aad555b7650b4d1939b9bcb#subdirectory=desktop",
 ]
 
 [project.optional-dependencies]
