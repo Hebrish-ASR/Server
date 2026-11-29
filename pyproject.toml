@@ -2,13 +2,17 @@
 name = "hebrish-server"
 version = "0.1.0"
 description = "Hebrish inference server: web UI and HTTP API for Hebrish models (Sabich by default), paragraphs and clean-up"
-requires-python = ">=3.11,<3.13"
+requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.115",
     "uvicorn>=0.30",
     "python-multipart>=0.0.9",
     "numpy>=1.26",
     "sherpa-onnx>=1.12",
+    # The desktop app's own runtime code (voice detection, pause cuts, retry, disfluency chop,
+    # dictionary, paragraphs), pinned to one commit of Hebrish-ASR/Hebrish-App (desktop 1.049, 2026-11-29).
+    # Bump this line to pick up the app's newer fixes; pipeline.py has no copies of its own.
+    "hebrish @ git+https://github.com/Hebrish-ASR/Hebrish-App@5f3e227f412de12abaeb3b2907abf3aa8f6de7c1#subdirectory=desktop",
 ]
 
 [project.optional-dependencies]

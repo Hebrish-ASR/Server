@@ -5,7 +5,7 @@ import tempfile
 
 import numpy as np
 
-from .segment import SAMPLE_RATE
+SAMPLE_RATE = 16000
 
 
 def decode(data: bytes) -> np.ndarray:

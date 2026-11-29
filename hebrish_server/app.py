@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import cleanup, config, engines
+from . import cleanup, config, engines, pipeline
 from .jobs import Jobs
 
 log = logging.getLogger("hebrish_server")
@@ -33,6 +33,7 @@ async def _bearer(request: Request, call_next):
 
 def _load():
     try:
+        pipeline.setup()
         e = engines.load()
         state["engine"], state["jobs"] = e, Jobs(e)
         log.info("engine ready: %s", e.info)
@@ -56,6 +57,7 @@ def _jobs() -> Jobs:
 def health():
     e = state["engine"]
     return {"ready": e is not None, "error": state["error"], "engine": e.info if e else {"engine": config.ENGINE},
+            "pipeline": pipeline.info(),
             "cleanup": {"url": config.CLEANUP_URL, "model": config.CLEANUP_MODEL,
                         "available": cleanup.OllamaClient().available()}}
 

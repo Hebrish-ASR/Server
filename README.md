@@ -18,11 +18,11 @@ Put your own (bind address, networks, GPU) in a compose override file next to `c
 
 | | |
 |---|---|
-| Web UI (`/`) | Drop or choose an audio/video file (anything ffmpeg reads), or record in the browser; the transcript fills in piece by piece; job list with speed |
+| Web UI (`/`) | Drop or choose an audio/video file (anything ffmpeg reads), or record in the browser; progress while it runs, the transcript when done; job list with speed |
 | Paragraphs | *None* or *Time-based* (one per ~30 s of audio, split at a pause), as in the app. The app's *Paragraph model* mode is not here yet |
 | Clean-up | S1-mini through an Ollama server (prompt, chunking and dictionary guard copied from the app) |
 | `POST /v1/audio/transcriptions` | OpenAI-compatible, synchronous. Fields: `file`, `model` (ignored: the server's model answers), `response_format` (`json`, `text`, `verbose_json`), plus `paragraphs` (`none`/`time`) and `cleanup` (`true`/`false`) |
-| `POST /api/jobs`, `GET /api/jobs`, `GET /api/jobs/{id}` | Asynchronous jobs (what the UI uses); poll for `progress` and partial `text` |
+| `POST /api/jobs`, `GET /api/jobs`, `GET /api/jobs/{id}` | Asynchronous jobs (what the UI uses); poll for `progress`; `text` when done |
 | `POST /api/cleanup` | `{"text": ...}`: clean-up alone |
 | `GET /api/health` | Engine, model id, version and revision, device (GPU name, CUDA or ROCm), whether clean-up is reachable |
 | `/docs` | FastAPI's generated API docs |
@@ -74,11 +74,18 @@ An engine is a class with `decode(x) -> str` for one prepared 16 kHz piece and a
 | `sherpa` (default) | The chosen model's sherpa-onnx int8 build (above) | CPU | `docker/Dockerfile.cpu`, profile `cpu` |
 | `nemo` | `Hebrish/Sabich` `Sabich.nemo` (gated, needs `HF_TOKEN`), pinned to revision `c818843b0e` = **Sabich v2.3** (run `r13-all`, 2026-10-30) | NVIDIA (torch cu128), AMD (torch rocm7.1), or CPU | `docker/Dockerfile.torch`, profiles `nvidia`, `rocm`, `nemo-cpu` |
 
-The sherpa engine gives the same text as the apps: the audio preparation and cutting
-(`hebrish_server/segment.py`) and Time-based paragraphs are copied verbatim from the desktop app
-(Hebrish-ASR/Hebrish-App `desktop/hebrish/`, commit `ca269f5`). The NeMo engine runs the
-full-precision checkpoint through the same cutting, so its text can differ slightly from the
-int8 build. Both decode greedily.
+The sherpa engine gives the same text as the desktop app's Transcription tab, because the server
+runs the app's own code rather than a copy: the `hebrish` package (Hebrish-ASR/Hebrish-App
+`desktop/`), pinned to one commit in `pyproject.toml`. Per file that is voice detection (Silero
+VAD, Noise filter 60), loudness normalisation, pause stretching, cuts at pauses into pieces of
+about 10-25 s, a retry for an empty piece with speech, `<unk>` removal, the disfluency chop and
+the personal dictionary on every piece, and Time-based paragraphs (`hebrish_server/pipeline.py`).
+Settings: `HEBRISH_VAD` (`on`/`off`), `HEBRISH_VAD_SILERO` (`off` = the app's energy rule),
+`HEBRISH_VAD_FILTER` (0-100), `HEBRISH_DICTIONARY` (path to a `dictionary.json` in the app's
+format). `GET /api/health` reports them under `pipeline`. The NeMo engine runs the full-precision
+checkpoint through the same pipeline, so its text can differ slightly from the int8 build. Both
+decode greedily. To pick up newer app fixes, bump the `hebrish` commit in `pyproject.toml` (and in
+`modal/hebrish_modal.py`) and rebuild.
 
 The torch images install torch 2.11.0 from the PyTorch index for the hardware, and NeMo 2.7.3.
 The wheels carry their own CUDA or ROCm libraries, so the host needs only the GPU driver

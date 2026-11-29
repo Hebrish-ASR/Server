@@ -32,9 +32,10 @@ ROOT = Path(__file__).resolve().parent.parent
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
-    .apt_install("ffmpeg")
+    .apt_install("ffmpeg", "git", "libportaudio2")
     .pip_install("fastapi>=0.115", "uvicorn>=0.30", "python-multipart>=0.0.9", "numpy>=1.26",
-                 "sherpa-onnx>=1.12")
+                 "sherpa-onnx>=1.12",
+                 "hebrish @ git+https://github.com/Hebrish-ASR/Hebrish-App@5f3e227f412de12abaeb3b2907abf3aa8f6de7c1#subdirectory=desktop")   # keep in step with pyproject.toml
     .env({"HEBRISH_MODELS_DIR": "/models", "HEBRISH_THREADS": THREADS,
           "HEBRISH_MODEL": os.environ.get("HEBRISH_MODEL", "sabich")})
     .add_local_dir(ROOT / "hebrish_server", "/root/hebrish_server")

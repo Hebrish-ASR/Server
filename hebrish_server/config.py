@@ -42,5 +42,10 @@ NEMO_LABEL = _env("HEBRISH_NEMO_LABEL", "Sabich v2.3")
 CLEANUP_URL = _env("HEBRISH_CLEANUP_URL", "http://127.0.0.1:11434")
 CLEANUP_MODEL = _env("HEBRISH_CLEANUP_MODEL", "s1-mini")
 
-PARAGRAPH_S = 30          # Time-based paragraphs: one per ~30 s of audio, as in the desktop app
+# Runtime treatment of every file (pipeline.py), the desktop app's defaults: voice detection on with
+# Silero at Noise filter 60, and the personal dictionary (a dictionary.json in the app's format) if a path is set.
+VAD = _env("HEBRISH_VAD", "on").lower() not in ("0", "off", "false", "no")
+VAD_SILERO = _env("HEBRISH_VAD_SILERO", "on").lower() not in ("0", "off", "false", "no")   # off: the energy rule
+VAD_FILTER = int(_env("HEBRISH_VAD_FILTER", "60"))
+DICTIONARY = os.environ.get("HEBRISH_DICTIONARY", "").strip()
 MAX_JOBS_KEPT = 100       # finished jobs kept in memory (there is no database)

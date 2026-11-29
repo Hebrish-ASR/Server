@@ -9,7 +9,7 @@ import time
 import numpy as np
 
 from .. import config, models
-from ..segment import SAMPLE_RATE
+SAMPLE_RATE = 16000
 
 log = logging.getLogger(__name__)
 
