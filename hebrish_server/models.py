@@ -31,10 +31,15 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def sherpa() -> tuple[Path, dict]:
+def sherpa_manifest() -> dict:
+    """The model's current CDN manifest (latest.json)."""
+    return _get_json(config.SHERPA_MANIFEST)
+
+
+def sherpa(m: dict | None = None) -> tuple[Path, dict]:
     """(folder with encoder/decoder/joiner/tokens, the CDN manifest). Files already present with
-    the manifest's size and sha256 are not fetched again."""
-    m = _get_json(config.SHERPA_MANIFEST)
+    the manifest's size and sha256 are not fetched again. `m`: a manifest already fetched."""
+    m = m or sherpa_manifest()
     folder = config.MODELS_DIR / "sherpa" / m["model"] / m["version"].replace(" ", "-")
     folder.mkdir(parents=True, exist_ok=True)
     for name, meta in m["files"].items():
@@ -54,6 +59,17 @@ def sherpa() -> tuple[Path, dict]:
         tmp.rename(dest)
     (folder / "manifest.json").write_text(json.dumps(m, indent=1))
     return folder, m
+
+
+def prune_sherpa(keep: Path) -> list[str]:
+    """Delete the other version folders of the same model (models/sherpa/<model>/<version>/) once
+    `keep` is loaded: each version is about 0.7 GB and all can be downloaded again."""
+    gone = []
+    for d in keep.parent.iterdir():
+        if d.is_dir() and d != keep:
+            shutil.rmtree(d, ignore_errors=True)
+            gone.append(d.name)
+    return gone
 
 
 def nemo() -> Path:

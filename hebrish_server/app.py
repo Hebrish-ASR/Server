@@ -4,6 +4,7 @@ route but GET /api/health); without it, bind to localhost, a LAN or a tailnet on
 import hmac
 import logging
 import threading
+import time
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -11,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import cleanup, config, engines, pipeline
+from . import cleanup, config, engines, models, pipeline
 from .jobs import Jobs
 
 log = logging.getLogger("hebrish_server")
@@ -19,7 +20,9 @@ STATIC = Path(__file__).parent / "static"
 
 app = FastAPI(title="Hebrish Server", version="0.1.0",
               description="Hebrish model transcription (Sabich by default), paragraphs and clean-up on your own hardware.")
-state: dict = {"engine": None, "jobs": None, "error": None}
+state: dict = {"engine": None, "jobs": None, "error": None,
+              "update": {"every_h": config.UPDATE_HOURS if config.ENGINE == "sherpa" else 0, "checked": None,
+                         "latest": None, "updated": None, "error": None}}
 
 
 @app.middleware("http")
@@ -42,9 +45,42 @@ def _load():
         state["error"] = f"{type(e).__name__}: {e}"
 
 
+def _check_update():
+    """One update check (sherpa engine): a new manifest revision is downloaded while jobs keep
+    running, then swapped in between jobs, and the older version folders are deleted."""
+    u, e = state["update"], state["engine"]
+    m = models.sherpa_manifest()
+    u["checked"], u["latest"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), m["version"]
+    if (m.get("revision"), m["version"]) == (e.info.get("revision"), e.info["model"]):
+        return
+    old = e.info["model"]
+    log.info("model update: %s -> %s (%s); downloading", old, m["version"], m.get("revision"))
+    folder, m = models.sherpa(m)
+    state["jobs"].between_jobs(lambda: e.reload(folder, m)).wait()
+    if e.info.get("revision") != m.get("revision"):
+        raise RuntimeError(f"{m['version']} did not load; still on {e.info['model']}")
+    u["updated"] = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "from": old, "to": m["version"]}
+    log.info("model update: now on %s; removed %s", m["version"], models.prune_sherpa(folder) or "nothing")
+
+
+def _updater():
+    while True:
+        time.sleep(config.UPDATE_HOURS * 3600)
+        if state["engine"] is None:
+            continue
+        try:
+            _check_update()
+            state["update"]["error"] = None
+        except Exception as e:
+            log.exception("model update check failed")
+            state["update"]["error"] = f"{type(e).__name__}: {e}"
+
+
 @app.on_event("startup")
 def _startup():
     threading.Thread(target=_load, daemon=True).start()     # the UI is up while the model loads
+    if config.ENGINE == "sherpa" and config.UPDATE_HOURS > 0:
+        threading.Thread(target=_updater, daemon=True, name="updater").start()
 
 
 def _jobs() -> Jobs:
@@ -57,7 +93,7 @@ def _jobs() -> Jobs:
 def health():
     e = state["engine"]
     return {"ready": e is not None, "error": state["error"], "engine": e.info if e else {"engine": config.ENGINE},
-            "pipeline": pipeline.info(),
+            "pipeline": pipeline.info(), "update": state["update"],
             "cleanup": {"url": config.CLEANUP_URL, "model": config.CLEANUP_MODEL,
                         "available": cleanup.OllamaClient().available()}}
 

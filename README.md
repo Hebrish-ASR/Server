@@ -24,7 +24,7 @@ Put your own (bind address, networks, GPU) in a compose override file next to `c
 | `POST /v1/audio/transcriptions` | OpenAI-compatible, synchronous. Fields: `file`, `model` (ignored: the server's model answers), `response_format` (`json`, `text`, `verbose_json`), plus `paragraphs` (`none`/`time`) and `cleanup` (`true`/`false`) |
 | `POST /api/jobs`, `GET /api/jobs`, `GET /api/jobs/{id}` | Asynchronous jobs (what the UI uses); poll for `progress`; `text` when done |
 | `POST /api/cleanup` | `{"text": ...}`: clean-up alone |
-| `GET /api/health` | Engine, model id, version and revision, device (GPU name, CUDA or ROCm), whether clean-up is reachable |
+| `GET /api/health` | Engine, model id, version and revision, device (GPU name, CUDA or ROCm), whether clean-up is reachable, model update checks (`update`) |
 | `/docs` | FastAPI's generated API docs |
 
 ```bash
@@ -40,7 +40,13 @@ behind HTTPS (a reverse proxy, or `tailscale serve` on a tailnet).
 
 `HEBRISH_MODEL` (compose variable `MODEL`) picks the model for the `sherpa` engine. Each is the
 sherpa-onnx int8 build the Hebrish apps download, fetched from its CDN manifest on first start,
-sha256-checked, and updated to the model's current version on a restart.
+sha256-checked, and kept on the model's current version while it runs: every `HEBRISH_UPDATE_HOURS`
+(default 1; `0` = only at start) the server reads the manifest again. When a new version has shipped it
+downloads the files while it keeps serving, swaps the model in between jobs (no restart; a queued job
+waits a few seconds, a running one finishes on the version it started with) and deletes the older
+version folders. If the new version fails to load, the old one is loaded again. `GET /api/health`
+shows the last check, the latest version seen, the last swap and any error under `update`. The `nemo`
+engine is pinned and does not update.
 
 | `HEBRISH_MODEL` | Model | Manifest |
 |---|---|---|
@@ -112,7 +118,7 @@ curl -s http://127.0.0.1:8870/api/health
 
 Compose variables: `HEBRISH_API_KEY` (set it to require `Authorization: Bearer <key>` on every route except `GET /api/health`, for a public hostname; the web page at `/` then can't call the API), `BIND` (host address, default `127.0.0.1`), `PORT` (8870), `MODEL`
 (`sabich`), `THREADS` (6), `CLEANUP_URL` (Ollama, default the host's port 11434),
-`CLEANUP_MODEL` (`s1-mini`), `HF_TOKEN`. Models are stored in `./models`. Without Docker:
+`CLEANUP_MODEL` (`s1-mini`), `UPDATE_HOURS` (1, model update checks), `HF_TOKEN`. Models are stored in `./models`. Without Docker:
 `uv venv && uv pip install -e .` then `python -m hebrish_server` (environment variables in
 `hebrish_server/config.py`).
 

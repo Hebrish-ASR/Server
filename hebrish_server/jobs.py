@@ -23,13 +23,20 @@ class Jobs:
             raise ValueError(f"paragraphs must be one of {pipeline.MODES}")
         job = {"id": uuid.uuid4().hex[:12], "file": filename, "status": "queued", "progress": 0.0,
                "paragraphs": paragraphs, "cleanup": clean_up, "created": time.time(),
-               "text": "", "raw_text": None, "error": None, "model": self.engine.info["model"]}
+               "text": "", "raw_text": None, "error": None, "model": self.engine.info["model"]}   # set again at start
         with self._lock:
             self._jobs[job["id"]] = job
             while len(self._jobs) > config.MAX_JOBS_KEPT:
                 self._jobs.popitem(last=False)
         self._q.put((job["id"], data))
         return job
+
+    def between_jobs(self, fn) -> threading.Event:
+        """Run fn() on the worker thread after the jobs queued so far, before the next ones: no
+        transcription is running while it runs (a model swap). The event is set when it is done."""
+        done = threading.Event()
+        self._q.put((None, (fn, done)))
+        return done
 
     def get(self, jid: str) -> dict | None:
         return self._jobs.get(jid)
@@ -48,10 +55,18 @@ class Jobs:
     def _work(self):
         while True:
             jid, data = self._q.get()
+            if jid is None:                     # between_jobs
+                fn, done = data
+                try:
+                    fn()
+                finally:
+                    done.set()
+                continue
             job = self._jobs.get(jid)
             if job is None:
                 continue
             job["status"], job["started"] = "running", time.time()
+            job["model"] = self.engine.info["model"]       # the version that decodes it (an update may have run since submit)
             try:
                 samples = audio.decode(data)
 

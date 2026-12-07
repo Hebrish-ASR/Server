@@ -31,6 +31,10 @@ MODEL = _env("HEBRISH_MODEL", "sabich")               # a key of MODELS (sherpa 
 if MODEL not in MODELS:
     raise ValueError(f"HEBRISH_MODEL must be one of {', '.join(MODELS)}, not {MODEL!r}")
 SHERPA_MANIFEST = _env("HEBRISH_SHERPA_MANIFEST", MODELS[MODEL]["manifest"])     # overrides the model's URL
+# Updates (sherpa engine): every UPDATE_HOURS the server reads the manifest again; on a new version it
+# downloads the files while it keeps serving, then swaps the model in between jobs (no restart, no job cut
+# off) and deletes the older version folders. 0 = only at start.
+UPDATE_HOURS = float(_env("HEBRISH_UPDATE_HOURS", "1"))
 FEATURE_DIM = int(_env("HEBRISH_FEATURE_DIM", str(MODELS[MODEL]["feature_dim"])))
 # NeMo engine: Sabich only, pinned (gated; needs HF_TOKEN). c818843b0e = Sabich v2.3, run r13-all, 2026-10-30
 NEMO_REPO = _env("HEBRISH_NEMO_REPO", "Hebrish/Sabich")
